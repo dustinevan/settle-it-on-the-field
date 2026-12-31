@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settle it on the field: college football with promotion and relegation</title>
+<style>
+:root{
+  color-scheme:light;
+  --turf:#1d6238; --turf2:#216b3e; --chalk:#fff; --line:#ffd21f;
+  --ink:#13231a; --muted:#53625a; --page:#fbfcfa; --rule:#d3dcd5; --mint:#e3f0e6;
+  --W:#c08300; --N:#1f6fd6; --S:#b8431a; --E:#6a3fa0;
+  --slab:Superclarendon,"Rockwell","Roboto Slab","Bookman Old Style",Georgia,serif;
+  --sans:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.55 var(--sans)}
+h1,h2,h3{font-family:var(--slab);line-height:1.12;margin:0;text-wrap:balance}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+main :focus-visible{outline-color:var(--N)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+
+/* the field: hero and starting board share one continuous turf */
+.field{background:repeating-linear-gradient(90deg,var(--turf) 0 90px,var(--turf2) 90px 180px);color:var(--chalk);padding:64px 0 72px}
+.field h1{font-size:clamp(38px,6vw,76px);font-weight:900;max-width:14ch}
+.field .lede{font-size:20px;max-width:62ch;margin-top:22px}
+.field h2{font-size:34px;margin-top:84px}
+.field .sub{max-width:70ch;margin-top:12px}
+
+.ladder{margin-top:44px;display:grid;gap:10px}
+.rung{display:grid;grid-template-columns:74px 1fr;align-items:stretch}
+.rung>b{font:700 24px var(--slab);align-self:center}
+.zones{display:flex;gap:2px}
+.zone{flex:var(--n) 1 0px;min-width:0;padding:12px 12px 13px;border:2px solid rgba(255,255,255,.55);font-size:14px;line-height:1.3}
+.zone strong{display:block;font:700 21px var(--slab);margin-bottom:3px}
+.zone.po{background:#fff;color:var(--ink);border-color:#fff}
+.zone.bowl{background:var(--line);color:var(--ink);border-color:var(--line)}
+
+.tools{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;margin-top:24px}
+.tools label{display:grid;gap:5px;font-size:15px}
+.tools input{width:260px;padding:9px 12px;border:2px solid #fff;background:#fff;color:var(--ink);border-radius:3px}
+.key{font-size:15px;max-width:56ch}
+.pick{display:none}
+.board{margin-top:26px}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 26px}
+.heads{position:sticky;top:0;z-index:2;background:var(--turf);padding:12px 0 10px;border-bottom:2px solid #fff}
+.heads h3{font-size:25px}
+.heads span{font-size:14px;line-height:1.3;display:block;margin-top:3px}
+.divname{font:700 20px var(--slab);margin:20px 0 8px}
+.team{display:grid;grid-template-columns:8px 1fr auto;gap:10px;align-items:center;width:100%;border:0;background:none;color:inherit;text-align:left;padding:4px 6px 4px 0;font-size:16px;line-height:1.3;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.18)}
+.team:hover{background:rgba(255,255,255,.14)}
+.team[aria-pressed=true]{background:#fff;color:var(--ink)}
+.team .sw{height:20px;border:1px solid #fff}
+.team small{font-size:14px;font-variant-numeric:tabular-nums}
+.mv{color:var(--line);font-size:13px;margin-left:5px}
+.team[aria-pressed=true] .mv{color:var(--ink)}
+.cross{margin:22px 0 0;border-top:5px solid var(--line);padding-top:7px;font-size:15px;color:var(--line);font-weight:600}
+.cross.end{border-color:#fff;color:#fff}
+
+main section{padding:76px 0 0}
+main h2{font-size:34px}
+main .intro{max-width:72ch;margin-top:14px}
+main h3{font-size:21px}
+
+.year{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;margin-top:28px}
+.year ol{list-style:none;margin:10px 0 0;padding:0}
+.year li{display:grid;grid-template-columns:26px 8px 1fr auto;gap:9px;align-items:center;padding:4px 8px;font-size:16px;line-height:1.35;border-bottom:1px solid var(--rule)}
+.year li .sw{height:18px}
+.year li span,.year li small{font-variant-numeric:tabular-nums}
+.year li small{color:var(--muted);font-size:14px}
+.year li.po{background:var(--mint)}
+.year li.bowl{background:var(--line)} .year li.bowl small{color:var(--ink)}
+.year li.edge{border-bottom:2px solid var(--ink)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:18px;font-size:15px}
+.swatches i{display:inline-block;width:18px;height:14px;vertical-align:-2px;margin-right:7px;border:1px solid var(--rule)}
+
+.bowls{display:grid;grid-template-columns:1fr 1fr;gap:34px 44px;margin-top:26px}
+.bowls ul{list-style:none;margin:12px 0 0;padding:0;border-top:5px solid var(--line)}
+.bowls li{display:grid;grid-template-columns:1fr 1.05fr 1fr;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--rule)}
+.bowls li b{display:block;font-size:18px;line-height:1.2}
+.bowls li small{color:var(--muted);font-size:14px}
+.bowls .mid{text-align:center;font-size:15px;line-height:1.25}
+.bowls .up{text-align:right}
+
+.calls{display:grid;grid-template-columns:1fr 1fr;gap:28px 44px;margin-top:28px}
+.calls div{border-top:2px solid var(--ink);padding-top:12px}
+.calls p{margin-top:7px;max-width:60ch}
+.calls p+p{color:var(--muted)}
+h3.gap{margin-top:46px;font-size:25px}
+
+.geo{display:grid;grid-template-columns:1.55fr 1fr;gap:40px;margin-top:26px;align-items:start}
+.geo svg{width:100%;height:auto;display:block}
+.geo dl{margin:0} .geo dt{font-weight:700;margin-top:16px} .geo dt:first-child{margin-top:0} .geo dd{margin:3px 0 0}
+.mapbox{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:14px;line-height:1.3;padding:6px 10px;border-radius:3px;transform:translate(-50%,calc(-100% - 12px));white-space:nowrap}
+.tip[hidden]{display:none}
+.riv{display:grid;grid-template-columns:repeat(3,1fr);gap:34px;margin-top:22px}
+.riv ul{margin:10px 0 0;padding:0;list-style:none;font-size:16px}
+.riv li{padding:3px 0;border-bottom:1px solid var(--rule)}
+
+.scroll{overflow-x:auto;margin-top:24px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:12px 18px 12px 0;border-bottom:1px solid var(--rule)}
+thead th{border-bottom:2px solid var(--ink)}
+.groups th[scope=row]{font:700 19px var(--slab);width:19%}
+.groups td{width:40%}
+details{margin-top:26px;border-top:2px solid var(--ink);padding-top:14px}
+summary{cursor:pointer;font-weight:700}
+.nums{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums th,.nums td{padding:6px 16px 6px 0}
+.nums th button{border:0;background:none;padding:0;font-weight:700;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+.nums .r{text-align:right}
+footer{padding:64px 0 96px;font-size:15px;color:var(--muted)}
+footer p{max-width:84ch;margin-top:9px}
+footer a{color:inherit}
+
+.card{position:fixed;right:22px;bottom:22px;width:352px;max-height:calc(100vh - 44px);overflow:auto;background:#fff;color:var(--ink);border:3px solid var(--ink);border-top:12px solid var(--tc,#000);padding:16px 20px 20px;z-index:10}
+.card[hidden]{display:none}
+.card h3{font-size:25px;padding-right:62px}
+.card .x{position:absolute;right:12px;top:12px;border:1px solid var(--rule);background:#fff;border-radius:3px;padding:3px 9px;cursor:pointer;font-size:14px}
+.card p{font-size:15px;margin-top:8px}
+.bar{display:grid;grid-template-columns:86px 1fr auto;gap:10px;align-items:center;font-size:14px;margin-top:8px}
+.bar i{height:9px;background:#e6ece7;display:block} .bar i::before{content:"";display:block;height:100%;width:var(--v);background:var(--turf);border-radius:0 4px 4px 0}
+
+@media (max-width:1000px){
+  .year{grid-template-columns:1fr 1fr}
+  .bowls,.geo,.calls{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  body{font-size:16px}
+  .wrap{padding:0 18px}
+  .field{padding-top:40px}
+  .rung{grid-template-columns:1fr;gap:6px;margin-top:14px}
+  .rung>b{align-self:start}
+  .zones{flex-direction:column}
+  .zone{display:grid;grid-template-columns:74px 1fr;align-items:center;padding:8px 12px;flex:none}
+  .zone strong{margin:0}
+  .pick{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:20px}
+  .pick button{border:2px solid #fff;background:none;color:#fff;padding:9px 0;cursor:pointer}
+  .pick button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}
+  .cols{grid-template-columns:1fr}
+  .cols>*{display:none}
+  .board[data-show=W] .W,.board[data-show=N] .N,.board[data-show=S] .S,.board[data-show=E] .E{display:block}
+  .team{padding:8px 6px 8px 0}
+  .year,.riv{grid-template-columns:1fr}
+  .groups thead{display:none} .groups tr{display:block;border-bottom:2px solid var(--ink);padding:14px 0}
+  .groups th,.groups td{display:block;width:auto!important;border:0;padding:4px 0}
+  .groups td::before{content:attr(data-h);display:block;font-weight:700}
+  .bowls li b{font-size:16px}
+  .card{left:0;right:0;bottom:0;width:auto;max-height:70vh}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="field">
+  <div class="wrap">
+    <h1>Settle it on the field</h1>
+    <p class="lede">College football with no polls, no committee and no votes. 144 teams play in four conferences, with three divisions of 12 in each. You play all 11 teams in your division plus one protected rival, and the standings decide the rest.</p>
+    <p class="lede">It also makes for better Saturdays. The top 48 teams would play each other 264 times a season, up from 178 this year.</p>
+
+    <div class="ladder" aria-label="What each finishing place earns">
+      <div class="rung"><b>D1</b><div class="zones">
+        <div class="zone po" style="--n:2"><strong>1–2</strong>Playoff, first-round bye</div>
+        <div class="zone po" style="--n:2"><strong>3–4</strong>Playoff, first game at home</div>
+        <div class="zone po" style="--n:2"><strong>5–6</strong>Playoff, first game on the road</div>
+        <div class="zone" style="--n:4"><strong>7–10</strong>Safe in D1, season over</div>
+        <div class="zone bowl" style="--n:2"><strong>11–12</strong>Bowl game to stay in D1</div>
+      </div></div>
+      <div class="rung"><b>D2</b><div class="zones">
+        <div class="zone bowl" style="--n:2"><strong>1–2</strong>Bowl game to reach D1</div>
+        <div class="zone" style="--n:8"><strong>3–10</strong>Safe in D2, season over</div>
+        <div class="zone bowl" style="--n:2"><strong>11–12</strong>Bowl game to stay in D2</div>
+      </div></div>
+      <div class="rung"><b>D3</b><div class="zones">
+        <div class="zone bowl" style="--n:2"><strong>1–2</strong>Bowl game to reach D2</div>
+        <div class="zone" style="--n:10"><strong>3–12</strong>Season over. Nobody is relegated from D3</div>
+      </div></div>
+    </div>
+
+    <h2 id="start">Where everyone starts</h2>
+    <p class="sub">Teams are listed by how strong their case is, using ten years of results, fan base, attendance and enrollment. Pick a team to see its numbers.</p>
+    <div class="tools">
+      <label>Find a team
+        <input id="find" list="names" autocomplete="off" placeholder="Start typing a name">
+        <datalist id="names"></datalist>
+      </label>
+      <p class="key"><span class="mv" style="margin:0">▲</span> moved up and <span class="mv" style="margin:0">▼</span> moved down by judgment instead of by score. The number is the score out of 100. “New” means too little top-level history to score.</p>
+    </div>
+    <div class="pick" id="pick" aria-label="Choose a conference"></div>
+    <div class="board" id="board" data-show="W"></div>
+  </div>
+</header>
+
+<main>
+  <section><div class="wrap">
+    <h2>What opinion decides today, and what would decide it here</h2>
+    <p class="intro">Even in the 24-team playoff that starts in 2027, only four places go to conference champions. The other 20 come from a committee’s rankings.</p>
+    <div class="scroll"><table class="groups">
+      <thead><tr><th scope="col">Question</th><th scope="col">Today</th><th scope="col">Here</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Who makes the playoff?</th><td data-h="Today">Four conference champions, then 20 teams by committee ranking.</td><td data-h="Here">The top six in each D1.</td></tr>
+        <tr><th scope="row">Who gets a bye or a home game?</th><td data-h="Today">The committee’s seeding.</td><td data-h="Here">First and second get byes. Third hosts a sixth-place team and fourth hosts a fifth-place team, each from another conference.</td></tr>
+        <tr><th scope="row">Who plays at the top level?</th><td data-h="Today">Whoever a big conference invites.</td><td data-h="Here">Whoever wins the promotion bowls.</td></tr>
+        <tr><th scope="row">Which of two teams is better?</th><td data-h="Today">Often a guess, because they never played.</td><td data-h="Here">Everyone in a division plays everyone, so any two tied teams have already settled it.</td></tr>
+        <tr><th scope="row">Who plays in which bowl?</th><td data-h="Today">Bowls and conferences choose.</td><td data-h="Here">Your finishing place puts you there.</td></tr>
+      </tbody>
+    </table></div>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>The first December, on this year’s form</h2>
+    <p class="intro">Each D1 is ordered here by how well its teams played this season, adjusted for schedule, through December 31. It is a ranking and not a simulation of the new schedule. The top six from each conference make the 24-team playoff. The real playoff goes to 24 in 2027 with eight byes and eight first-round hosts, so this fits it exactly.</p>
+    <div class="swatches"><span><i style="background:var(--mint)"></i>In the playoff</span><span><i style="background:#fff"></i>Safe</span><span><i style="background:var(--line)"></i>Playing a bowl to stay up</span></div>
+    <div class="year" id="year"></div>
+    <h3 class="gap">Sixteen bowls, each with a place at stake</h3>
+    <p class="intro">This season has 36 bowls outside the playoff, and none of them changes anything for next year. Here are the 16 that would replace them. The bowl assignments are only suggestions.</p>
+    <div class="bowls" id="bowls"></div>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>The judgment calls</h2>
+    <p class="intro">Someone has to decide where teams start, so opinion gets used once, here. After the first season, only results move a team. A score did almost all the sorting, and three swaps override it.</p>
+    <div class="calls">
+      <div><h3>TCU starts in D1, Boise State in D2</h3><p>The two are 0.4 points apart, so schedule breaks the tie. TCU is 59-49 against power-conference teams since 2017. Boise State is 2-15.</p><p>Boise State’s way in is one bowl win. On this year’s form it finishes third in D2, just short of that game.</p></div>
+      <div><h3>Navy starts in D2, Liberty in D3</h3><p>Army and Navy were on opposite sides of the line, and nobody would accept a plan that separates them.</p><p>Liberty’s score is also inflated by an enrollment of 101,378 that is mostly online.</p></div>
+      <div><h3>North Dakota State starts in D2, Northern Illinois in D3</h3><p>North Dakota State went 108-12 over eight FCS seasons, then 10-3 in its first FBS season. Starting it in D3 would be unfair to D3.</p><p>Northern Illinois went 1-11 this season and has one of the smallest home crowds in FBS.</p></div>
+    </div>
+
+    <h3 class="gap">The loudest complaints to expect</h3>
+    <div class="calls">
+      <div><h3>Kansas State</h3><p>It has the best argument of anyone left out. Its ten-year rating of 6.7 beats four teams that start in the North’s D1: Nebraska, Minnesota, Illinois and Michigan State.</p><p>All four have at least twice the fans. Kansas State starts in D2 with Kansas, so that rivalry stays annual.</p></div>
+      <div><h3>Wake Forest</h3><p>It is 12-1 and in this season’s playoff quarterfinals, yet it starts in D2.</p><p>One great year sits on top of a 75-50 decade and one of the smallest followings in the power conferences. On this form it plays Virginia Tech for a D1 place right away.</p></div>
+      <div><h3>SMU</h3><p>On results alone it belongs. Its rating of 6.0 beats Kentucky, Mississippi State, Arkansas and Georgia Tech.</p><p>It averages 25,040 at home. Those four average between 41,000 and 66,000.</p></div>
+      <div><h3>New Mexico</h3><p>It went 12-2 this season and starts in D3.</p><p>It is 45-73 over ten years and 1-11 against power-conference teams. On this form it wins D3 and plays California to move up.</p></div>
+      <div><h3>Notre Dame</h3><p>It gives up independence.</p><p>In return it gets Michigan every year in the division and keeps USC as its protected game.</p></div>
+      <div><h3>Every team outside the power conferences</h3><p>None of them starts in D1. All 48 places go to current power-conference teams and Notre Dame.</p><p>Eight of those 48 places are up for grabs in the first December.</p></div>
+    </div>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>How the map was drawn</h2>
+    <p class="intro">Each conference needs 36 teams, and FBS has 138. Six teams from the level below fill the pyramid to 144.</p>
+    <div class="geo">
+      <div>
+        <div class="mapbox" id="mapbox"></div>
+        <div class="swatches"><span>Large dot: D1</span><span>Medium dot: D2</span><span>Ring: D3</span></div>
+      </div>
+      <dl>
+        <dt>Texas and Oklahoma go West</dt><dd>The West has only 28 teams without help from the southern Plains. They keep each other, and Texas gets Texas Tech and TCU every year.</dd>
+        <dt>Texas A&amp;M stays South</dt><dd>It keeps LSU, and Texas is its protected game.</dd>
+        <dt>Florida State and Miami go East</dt><dd>That is how the ACC and SEC already split the state. Florida against Florida State stays a protected game.</dd>
+        <dt>Penn State goes East</dt><dd>It gets Pittsburgh and West Virginia back. Ohio State is its protected game.</dd>
+        <dt>Missouri goes North</dt><dd>It rejoins Nebraska and Iowa State. Kansas is its protected game.</dd>
+        <dt>The six new teams</dt><dd>South Dakota State, Montana State and Montana have the records. Jackson State has the biggest home crowds in FCS, at 28,733, more than 61 FBS teams draw. North Dakota and Illinois State fill out the North.</dd>
+      </dl>
+    </div>
+
+    <h3 class="gap">What happens to the rivalries</h3>
+    <div class="riv">
+      <div><h3>Every year, same division</h3><ul id="r1"></ul></div>
+      <div><h3>Every year, as the protected game</h3><ul id="r2"></ul></div>
+      <div><h3>Not guaranteed every year</h3><ul id="r3"></ul></div>
+    </div>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>What each group gets, and gives up</h2>
+    <div class="scroll"><table class="groups">
+      <thead><tr><th scope="col">Group</th><th scope="col">Gets</th><th scope="col">Gives up</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Fans</th><td data-h="Gets">A division where everyone plays everyone, so the standings settle arguments. Meaningful games in November for the top and the bottom.</td><td data-h="Gives up">Some annual games, and the certainty that one bad year has no cost.</td></tr>
+        <tr><th scope="row">TV</th><td data-h="Gets">264 games a year between D1 teams, before rivalry games. The same 48 teams met 178 times this season. There are also 16 bowls with a place at stake.</td><td data-h="Gives up">Any guarantee that a big name stays in D1. On this year’s form Michigan finishes 10th in the North, one spot above the line.</td></tr>
+        <tr><th scope="row">State governments</th><td data-h="Gets">29 states start with a D1 team and nine more with a D2 team. A state school’s place depends on its results, and no conference can vote it out.</td><td data-h="Gives up">Seven states start with only D3 teams: Connecticut, Delaware, Hawaii, Montana, New Mexico, South Dakota and Wyoming. New York, New Jersey, Maryland, Massachusetts, Colorado and Kansas start without a D1 team.</td></tr>
+        <tr><th scope="row">Power programs</th><td data-h="Gets">All 48 D1 places on day one, and six playoff places per conference decided by the standings and not by a committee.</td><td data-h="Gives up">20 of the 68 start in D2. None starts in D3. After that, nobody’s place is permanent.</td></tr>
+        <tr><th scope="row">Smaller programs</th><td data-h="Gets">A way up that depends on winning and not on an invitation. A D3 team can be in D1 two seasons later.</td><td data-h="Gives up">The playoff place now reserved for the best team outside the big four conferences. Only D1 teams can win the title that year. They also lose most paid road games against big schools.</td></tr>
+      </tbody>
+    </table></div>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>How the score works</h2>
+    <p class="intro">Half the score is results. Fan base and attendance are a fifth each, and enrollment is a tenth. Each part is the share of the other teams you beat on that measure, so leading everything scores 100. Results means average scoring margin adjusted for opponents, from 2017 through this season, with the last four seasons counted double. A rating of 6.0 means six points better than an average FBS team.</p>
+    <details>
+      <summary>All 144 teams and every number</summary>
+      <div class="scroll"><table class="nums" id="nums"></table></div>
+    </details>
+  </div></section>
+</main>
+
+<footer><div class="wrap">
+  <p><strong>What to trust less.</strong> The fan counts are from 2011, because that was the only full team-by-team list I could find. Teams it leaves out are scored on attendance instead. Eight teams have no score: North Dakota State, Sacramento State and the six invited teams.</p>
+  <p>Results and attendance: <a href="https://github.com/sportsdataverse/cfbfastR-data">sportsdataverse game files</a>, with attendance from 2017 to 2025, leaving out 2020. This season’s FCS results and team colors: ESPN. Fans: <a href="https://archive.nytimes.com/thequad.blogs.nytimes.com/2011/09/19/the-geography-of-college-football-fans-and-realignment-chaos/">The New York Times, 2011</a>. Enrollment: <a href="https://collegescorecard.ed.gov/">College Scorecard</a>, undergraduate plus graduate, with Tulsa from <a href="https://www.collegetuitioncompare.com/trends/university-of-tulsa/student-population/">CollegeTuitionCompare</a>. FCS attendance: <a href="https://herosports.com/fcs-football-2025-attendance-leaders-bzbz/">HERO Sports, 2025</a>. Playoff format: <a href="https://www.ncaa.com/news/football/article/2026-11-10/college-football-playoff-expand-24-teams-2027-28-season">NCAA.com</a>.</p>
+</div></footer>
+
+<aside class="card" id="card" hidden aria-live="polite"></aside>
+
+<script>
+// name, state, division, color, score, rating, W, L, W and L against power teams, fans (thousands),
+// average attendance, enrollment, map x, map y, this season's rating, this season's W, L
+const RAW = {
+W:[
+["Texas","TX",1,"af5c37",96.4,14.7,91,41,71,41,2250,98351,53554,464,497,20.95,11,3],
+["Oklahoma","OK",1,"990000",88.5,12.6,96,34,74,33,1202,83571,30256,472,385,10.35,8,4],
+["USC","CA",1,"9d2235",86.8,9.0,77,45,63,42,1235,64277,46379,86,364,13.28,9,3],
+["Washington","WA",1,"33006f",82.9,9.0,84,39,62,37,713,67240,48255,98,45,8.87,9,4],
+["Oregon","OR",1,"00934b",80.5,13.8,99,31,77,30,628,55022,24279,64,120,16.3,9,4],
+["Texas Tech","TX",1,"da291c",79.0,7.3,72,55,51,52,912,55935,40571,388,419,16.26,11,3],
+["BYU","UT",1,"0047ba",76.0,6.8,86,43,43,26,710,59774,35873,231,247,15.07,11,2],
+["Utah","UT",1,"be0000",75.6,10.5,88,38,69,36,352,49869,36094,229,235,21.25,14,0],
+["UCLA","CA",1,"2774ae",72.6,3.0,59,60,46,52,1043,46215,47335,83,362,12.94,11,3],
+["Oklahoma State","OK",1,"fe5c00",69.5,3.9,75,53,57,50,720,52863,26687,479,364,10.79,9,4],
+["Arizona State","AZ",1,"ffc627",67.8,2.4,63,57,49,51,606,49072,79042,200,401,0.02,6,7],
+["TCU","TX",1,"4d1979",63.1,6.8,75,51,59,49,370,43878,12915,472,442,4.88,5,7],
+["Boise State","ID",2,"0033a0",63.5,6.7,95,35,2,15,483,33556,20889,170,158,10.54,11,3],
+["Arizona","AZ",2,"cc0033",61.9,1.5,55,62,40,55,406,42952,54054,214,431,14.76,10,3],
+["Baylor","TX",2,"154734",57.1,3.5,61,63,45,58,210,43255,20496,476,468,10.83,6,6],
+["California","CA",2,"041e42",54.9,-2.4,53,64,37,59,949,38915,45880,38,260,-11.3,4,8],
+["Colorado","CO",2,"cfb87c",53.4,-1.8,45,70,31,68,495,48532,38494,339,267,1.75,5,7],
+["Fresno State","CA",2,"b1102b",48.9,-0.2,80,45,6,12,251,35640,24078,75,295,2.01,7,6],
+["Washington State","WA",2,"a60f2d",48.0,1.0,64,55,34,37,285,27352,25329,170,85,-6.23,3,9],
+["Oregon State","OR",2,"dc4405",47.1,-2.4,49,70,25,53,383,33723,36653,64,108,6.09,7,6],
+["San Diego State","CA",2,"a6192e",40.2,-3.8,72,53,7,8,242,26749,40732,102,396,-4.39,6,8],
+["Stanford","CA",2,"8c1515",40.0,-3.1,50,68,40,62,344,34531,18275,37,270,-2.97,8,5],
+["Air Force","CO",2,"003594",39.3,-0.3,72,47,5,2,214,26495,4114,343,291,2.56,10,3],
+["UNLV","NV",2,"cf0a2c",32.3,-4.4,59,62,7,10,137,23425,30401,153,329,-0.35,9,4],
+["Wyoming","WY",3,"492f24",28.5,-5.6,62,58,2,10,303,21560,10627,336,237,-6.19,8,5],
+["Colorado State","CO",3,"004c23",27.8,-10.1,39,75,2,16,200,28945,33413,343,255,-9.56,3,9],
+["Utah State","UT",3,"0f2439",23.9,-5.4,63,59,2,13,65,18997,23470,234,213,-1.77,5,7],
+["Hawai'i","HI",3,"005737",21.6,-9.0,58,68,4,13,295,16386,19682,268,549,-11.31,4,8],
+["New Mexico","NM",3,"ba0c2f",20.7,-8.8,45,73,1,11,171,17795,22918,303,377,7.54,12,2],
+["San José State","CA",3,"0038a8",20.2,-7.7,49,71,2,11,60,15361,37254,41,274,-8.48,5,8],
+["Nevada","NV",3,"041e42",19.5,-9.6,48,73,3,12,187,17896,19506,89,234,-6.09,5,7],
+["UTEP","TX",3,"ff8200",11.8,-17.0,26,91,0,13,115,17428,24926,297,452,-19.63,1,11],
+["New Mexico State","NM",3,"7e141b",6.4,-14.6,42,73,1,14,70,13963,14847,293,440,-16.44,3,9],
+["Montana","MT",3,"751D4A",,,,,,,,26464,10408,220,93,-7.81,9,5],
+["Montana State","MT",3,"00205c",,,,,,,,21877,16540,260,127,4.07,14,1],
+["Sacramento State","CA",3,"00573C",,-21.2,2,10,0,0,,,31473,57,249,-22.9,2,10]
+],
+N:[
+["Ohio State","OH",1,"ba0c2f",99.4,21.7,112,19,93,19,3167,103375,60266,721,260,17.72,8,4],
+["Michigan","MI",1,"00274c",96.2,12.4,92,34,72,34,2921,110490,52578,702,210,2.32,6,6],
+["Notre Dame","IN",1,"062340",87.9,18.5,108,22,84,19,2262,76649,12980,662,228,21.01,11,1],
+["Wisconsin","WI",1,"a00000",87.1,8.0,75,48,55,47,1442,75381,49906,607,201,11.26,8,4],
+["Iowa","IA",1,"231f20",86.9,11.5,89,38,71,38,1274,67964,30305,573,236,16.89,11,2],
+["Missouri","MO",1,"f1b82d",79.3,7.6,74,51,49,49,1085,54826,31023,562,298,11.01,7,5],
+["Indiana","IN",1,"970310",78.4,8.6,71,53,49,51,637,45712,48137,663,286,14.75,11,3],
+["Nebraska","NE",1,"e31937",76.1,3.8,49,69,33,66,1231,87655,23870,486,256,12.64,8,5],
+["Iowa State","IA",1,"ae192d",75.3,7.7,75,52,57,49,535,58591,30119,537,228,5.57,6,6],
+["Minnesota","MN",1,"5e0a2f",72.1,3.5,72,51,51,50,964,45258,47218,542,161,-2.55,6,7],
+["Michigan State","MI",1,"173f35",70.9,1.0,59,60,41,60,1146,69644,51777,688,201,0.7,4,8],
+["Illinois","IL",1,"ff5f05",69.6,2.1,58,63,41,59,965,44011,58356,632,268,6.91,7,6],
+["Kansas State","KS",2,"330a57",67.1,6.7,71,54,54,50,428,50252,19787,488,294,-1.78,4,8],
+["Purdue","IN",2,"ceb888",62.3,-0.3,46,73,38,69,625,55369,58342,653,258,-0.97,3,9],
+["Cincinnati","OH",2,"000000",60.4,2.7,78,48,21,33,323,35276,41875,698,283,1.56,6,7],
+["Northwestern","IL",2,"492f92",57.8,2.4,60,63,45,59,515,30932,23658,637,222,12.5,8,5],
+["Kansas","KS",2,"0051ba",55.3,-0.2,38,81,24,74,768,33552,28924,511,299,4.32,4,8],
+["Toledo","OH",2,"0b2240",38.0,1.1,82,44,2,9,110,20380,13115,706,224,-1.07,11,3],
+["Ohio","OH",2,"154734",35.3,-1.2,78,42,3,12,108,18144,25512,739,273,-7.2,8,4],
+["Miami (OH)","OH",2,"c41230",30.1,-1.3,70,52,2,14,121,14024,18678,693,275,-3.82,9,4],
+["Buffalo","NY",2,"005bbb",29.9,-4.6,67,55,1,8,213,14962,31656,780,181,-6.09,9,5],
+["Western Michigan","MI",2,"532e1f",24.1,-3.9,65,56,1,17,105,17348,16285,671,214,-2.77,8,5],
+["Western Kentucky","KY",2,"e13a3e",19.6,-5.0,70,60,1,16,71,15190,14295,669,336,-12.97,4,8],
+["North Dakota State","ND",2,"01402A",,4.4,10,3,0,0,,,11661,486,118,3.96,10,3],
+["Northern Illinois","IL",3,"c8102e",16.4,-8.1,52,69,4,17,163,9945,15367,619,226,-17.19,1,11],
+["Central Michigan","MI",3,"4c0027",14.5,-8.1,55,65,2,18,66,15051,14330,681,182,-9.84,6,7],
+["Middle Tennessee","TN",3,"036eb7",13.0,-10.9,54,69,2,15,170,13834,18747,673,361,-11.28,7,6],
+["Eastern Michigan","MI",3,"006938",12.1,-8.9,56,63,4,9,65,15751,12216,704,210,-13.65,5,7],
+["Bowling Green","OH",3,"fd5000",11.0,-10.9,39,77,2,18,117,14662,15623,706,230,-12.36,3,9],
+["Missouri State","MO",3,"5e0009",10.9,-9.8,11,14,0,4,,11546,17089,547,339,-13.82,4,8],
+["Ball State","IN",3,"ba0c2f",10.4,-10.4,43,74,0,15,71,10399,19888,680,261,-14.86,3,9],
+["Akron","OH",3,"041e42",9.0,-15.2,29,87,1,17,198,12483,11224,743,232,-20.03,2,10],
+["Kent State","OH",3,"002664",8.9,-14.5,35,80,0,24,71,11795,24853,745,230,-17.1,3,9],
+["North Dakota","ND",3,"00A26B",,,,,,,,11603,13967,482,95,-6.04,9,5],
+["Illinois State","IL",3,"CE1126",,,,,,,,9212,21496,618,259,-8.68,8,5],
+["South Dakota State","SD",3,"0033a0",,,,,,,,,10535,485,177,3.04,13,2]
+],
+S:[
+["Alabama","AL",1,"9e1b32",95.1,19.2,117,21,91,21,1880,100292,39684,657,424,19.35,10,3],
+["Texas A&M","TX",1,"500000",93.1,9.5,76,48,51,47,2030,100334,77226,491,490,4.64,4,8],
+["Georgia","GA",1,"ba0c2f",93.0,20.7,121,17,99,17,1099,92827,42884,733,398,25.87,12,1],
+["LSU","LA",1,"461d76",90.7,12.3,88,41,63,40,1245,99915,38057,592,492,17.87,7,5],
+["Florida","FL",1,"0021a5",88.0,7.5,70,54,52,52,1812,86890,55367,766,492,10.23,8,5],
+["Auburn","AL",1,"002b5c",86.6,8.2,69,57,44,54,1900,86100,33054,697,434,12.64,9,4],
+["Tennessee","TN",1,"ff8200",86.2,8.3,75,50,50,48,1120,95743,38582,717,354,18.71,10,3],
+["Ole Miss","MS",1,"13294b",79.3,10.7,80,45,53,44,602,60064,26337,618,400,15.47,8,4],
+["Kentucky","KY",1,"0033a0",74.5,4.4,71,55,45,55,908,57452,33938,701,308,8.23,8,5],
+["Arkansas","AR",1,"a32136",68.7,1.3,44,77,21,71,991,65828,33428,531,365,3.61,4,8],
+["Georgia Tech","GA",1,"b3a369",64.9,-0.3,52,69,40,62,1664,41369,51557,715,405,-6.39,3,9],
+["Mississippi State","MS",1,"5d1725",63.5,2.4,60,65,34,63,551,54025,22980,633,420,1.3,5,7],
+["Memphis","TN",2,"004991",55.0,3.8,88,40,7,7,236,31006,17207,609,383,1.78,8,4],
+["SMU","TX",2,"a80000",51.8,6.0,82,44,23,20,164,25040,12108,483,439,0.82,7,6],
+["Houston","TX",2,"c8102e",50.0,1.8,69,53,21,28,100,29494,47103,511,510,9.92,9,4],
+["UTSA","TX",2,"0c2340",43.6,-2.1,77,51,2,11,,24493,35223,446,513,0.31,11,3],
+["Vanderbilt","TN",2,"000000",41.7,-1.7,44,76,22,72,380,28368,13562,665,355,-0.04,4,8],
+["North Texas","TX",2,"068f33",38.6,-3.0,71,58,1,6,202,21077,46747,476,431,2.55,9,5],
+["Troy","AL",2,"8a2432",38.1,-2.8,75,52,2,8,381,24511,13241,690,453,-13.87,4,8],
+["Tulane","LA",2,"006747",37.0,1.1,76,55,4,15,102,20942,12885,613,502,-8.79,6,7],
+["Texas State","TX",2,"501214",32.5,-5.2,49,75,1,9,,18661,40615,460,506,8.75,8,5],
+["Louisiana","LA",2,"ce181e",32.3,-1.6,84,47,2,11,153,18110,14661,576,497,0.8,10,3],
+["Georgia Southern","GA",2,"041e42",32.2,-3.8,67,62,1,11,,18545,25672,768,428,5.37,10,4],
+["Jacksonville State","AL",2,"cc0000",30.7,-2.8,37,18,0,3,,19118,8328,689,406,-2.68,10,4],
+["UAB","AL",3,"1a5632",29.2,-6.6,67,57,0,10,237,22917,20581,671,415,-6.65,6,6],
+["Arkansas State","AR",3,"cc092f",25.1,-7.2,58,66,1,11,312,17679,14851,595,368,-11.02,5,7],
+["Southern Miss","MS",3,"ffc72c",23.0,-10.9,49,72,0,13,362,23831,13052,627,469,-14.22,4,8],
+["Georgia State","GA",3,"0039a6",22.2,-8.2,50,71,2,11,,15790,34152,715,405,-5.66,5,7],
+["Louisiana Tech","LA",3,"003087",21.6,-6.6,61,63,1,16,180,17810,9304,562,445,0.19,9,4],
+["South Alabama","AL",3,"00205b",21.4,-6.2,53,70,1,9,,16688,13641,650,482,-7.9,7,6],
+["Tulsa","OK",3,"003595",18.7,-6.8,46,73,2,14,120,18130,3914,499,363,1.67,8,5],
+["Kennesaw State","GA",3,"fdbb30",13.9,-10.7,18,21,0,3,,9789,46258,711,399,-8.23,6,7],
+["Rice","TX",3,"00205b",13.2,-11.2,34,83,1,14,127,19885,8948,510,510,-11.37,2,10],
+["UL Monroe","LA",3,"840029",10.0,-13.5,35,83,0,17,185,14525,6862,573,445,-19.61,2,10],
+["Sam Houston","TX",3,"f56423",6.5,-14.0,16,33,0,5,,9257,20995,507,488,-19.79,1,11],
+["Jackson State","MS",3,"123297",,,,,,,,28733,6276,608,448,-20.18,8,3]
+],
+E:[
+["Penn State","PA",1,"061440",96.7,14.4,91,38,69,38,2642,106974,50417,805,228,7.66,8,5],
+["Clemson","SC",1,"f56600",88.5,12.2,106,30,87,30,1761,80456,28976,741,380,0.14,8,5],
+["Miami","FL",1,"f47423",81.5,10.3,85,46,63,43,1322,55544,19515,821,574,14.19,12,3],
+["South Carolina","SC",1,"73000a",78.9,4.5,62,62,40,61,1067,76527,38165,776,391,4.73,7,6],
+["Florida State","FL",1,"782f40",72.6,2.9,61,61,43,58,813,64217,43381,726,480,-1.08,5,7],
+["Virginia Tech","VA",1,"6a2c3e",71.1,1.3,59,66,40,59,1325,61550,38745,776,316,-6.87,6,7],
+["UCF","FL",1,"000000",71.0,5.2,81,45,20,33,507,42067,69307,792,513,2.5,7,6],
+["NC State","NC",1,"cc0000",66.6,2.8,75,51,48,50,468,56483,37413,812,343,-4.94,5,7],
+["Louisville","KY",1,"c9001f",65.9,6.9,72,56,51,55,300,48158,20706,678,306,9.71,8,5],
+["North Carolina","NC",1,"7bafd4",65.4,1.4,59,67,40,63,959,48568,32305,805,341,4.45,6,7],
+["Pittsburgh","PA",1,"003594",65.2,2.4,70,58,51,53,831,46881,30194,771,242,-4.39,6,7],
+["West Virginia","WV",1,"eaaa00",64.8,2.0,61,61,48,59,959,53402,22822,775,260,0.63,5,7],
+["Virginia","VA",2,"232d4b",60.3,1.2,63,60,42,57,836,42106,26121,806,292,2.73,7,6],
+["James Madison","VA",2,"450084",60.1,6.8,50,14,3,3,,24416,22655,798,284,4.56,10,3],
+["Maryland","MD",2,"ce1126",57.1,1.0,49,67,32,64,474,37286,41352,829,265,-2.92,4,8],
+["Rutgers","NJ",2,"ce0e2d",56.0,-2.5,41,79,25,76,938,43484,52035,863,222,-7.58,3,9],
+["Duke","NC",2,"00539b",55.8,2.8,67,60,46,56,536,24303,17418,807,339,5.11,7,6],
+["Syracuse","NY",2,"000e54",51.7,-1.5,56,67,31,64,770,37549,22109,823,172,-4.6,5,7],
+["Wake Forest","NC",2,"ceb888",49.9,4.1,75,50,48,49,149,28818,9317,782,340,15.11,12,1],
+["Boston College","MA",2,"8c2232",49.1,-1.8,56,67,36,63,842,37136,15203,907,168,-7.85,5,7],
+["South Florida","FL",2,"006747",48.0,-3.2,55,66,6,11,521,33568,48304,770,528,-3.97,7,5],
+["App State","NC",2,"000000",47.3,-0.4,85,44,3,8,,29470,21454,757,342,-8.9,8,5],
+["Army","NY",2,"000000",41.5,0.8,83,45,4,12,198,29879,4408,867,200,-0.63,8,5],
+["Navy","MD",2,"00225b",41.1,-0.5,63,60,4,9,237,32025,4474,837,264,-3.55,5,7],
+["Liberty","VA",3,"0a254e",44.1,-1.3,76,38,3,11,,18663,101378,797,309,3.87,11,3],
+["East Carolina","NC",3,"582c83",40.1,-4.8,54,67,3,11,348,36217,25391,836,343,-7.75,7,6],
+["Marshall","WV",3,"00b140",34.5,-2.2,77,49,2,8,226,23016,10078,736,294,-11.01,8,5],
+["UConn","CT",3,"0c2340",33.5,-8.6,42,70,4,24,619,22146,28085,893,184,0.56,8,5],
+["Florida Atlantic","FL",3,"003366",29.1,-4.9,61,61,0,10,145,18584,30488,822,559,-2.71,8,5],
+["Old Dominion","VA",3,"003768",26.8,-7.0,43,68,3,12,,18824,23511,849,310,-15.92,3,9],
+["Temple","PA",3,"a41e35",24.3,-10.3,44,74,3,14,226,21036,29153,854,237,-10.79,3,9],
+["Coastal Carolina","SC",3,"006f71",20.7,-5.5,68,57,3,7,,15877,10914,814,389,-9.89,4,8],
+["Delaware","DE",3,"00539f",20.1,-8.7,13,13,0,4,,16751,23457,846,245,-8.48,6,7],
+["Florida International","FL",3,"091f3f",19.1,-12.3,48,69,1,6,179,15190,49038,819,573,-10.1,5,7],
+["Charlotte","NC",3,"046a38",9.8,-15.3,33,82,1,14,,12449,30676,777,360,-17.62,1,11],
+["Massachusetts","MA",3,"881c1c",7.8,-18.7,22,90,1,17,,10188,31477,885,173,-11.44,6,6]
+]};
+const CONF = [["W","West","Pacific, Rockies, southern Plains"],["N","North","Midwest, northern Plains"],["S","South","Deep South, east Texas"],["E","East","Atlantic coast, Appalachia"]];
+const MOVED = {"TCU":"up","Navy":"up","North Dakota State":"up","Boise State":"down","Liberty":"down","Northern Illinois":"down"};
+const PROTECTED = [["Texas","Texas A&M"],["Florida","Florida State"],["Notre Dame","USC"],["Ohio State","Penn State"],["Arizona","Arizona State"],["Washington","Washington State"],["Oregon","Oregon State"],["Virginia","Virginia Tech"],["Kansas","Missouri"],["Kentucky","Louisville"],["Nebraska","Oklahoma"],["Georgia","Clemson"],["Indiana","Purdue"],["Tennessee","Vanderbilt"],["Illinois","Northwestern"],["Colorado","Colorado State"],["UCF","South Florida"],["TCU","SMU"],["LSU","Tulane"],["Houston","Rice"],["Nevada","UNLV"],["Toledo","Bowling Green"],["North Dakota State","South Dakota State"]];
+const SAME = [["Ohio State","Michigan"],["Alabama","Auburn"],["Texas","Oklahoma"],["Army","Navy"],["USC","UCLA"],["Georgia","Florida"],["Oklahoma","Oklahoma State"],["Clemson","South Carolina"],["Oregon","Washington"],["Utah","BYU"],["Ole Miss","Mississippi State"],["Miami","Florida State"],["Notre Dame","Michigan"],["Iowa","Iowa State"],["Minnesota","Wisconsin"],["Penn State","Pittsburgh"],["Pittsburgh","West Virginia"],["LSU","Texas A&M"],["North Carolina","NC State"],["California","Stanford"],["Kansas","Kansas State"],["Washington State","Oregon State"],["Montana","Montana State"]];
+const LOST = [["Virginia","North Carolina"],["Baylor","TCU"],["Arkansas","Texas"],["Notre Dame","Navy"],["Utah","Utah State"],["Cincinnati","Louisville"],["Penn State","Maryland"],["Oklahoma","Missouri"]];
+// for each conference: D1 11th v D2 2nd, D1 12th v D2 1st, D2 11th v D3 2nd, D2 12th v D3 1st
+const BOWLS = {
+W:[["Alamo Bowl","San Antonio"],["Las Vegas Bowl","Las Vegas"],["Famous Idaho Potato Bowl","Boise"],["Holiday Bowl","San Diego"]],
+N:[["Liberty Bowl","Memphis"],["Music City Bowl","Nashville"],["Independence Bowl","Shreveport"],["Arizona Bowl","Tucson"]],
+S:[["Gator Bowl","Jacksonville"],["Citrus Bowl","Orlando"],["Birmingham Bowl","Birmingham"],["New Orleans Bowl","New Orleans"]],
+E:[["Duke’s Mayo Bowl","Charlotte"],["Pinstripe Bowl","New York"],["Fenway Bowl","Boston"],["Military Bowl","Annapolis"]]};
+const US = "M642 384l47-4M689 380l13 47 8 13-4 10 5 19M711 469l-50 5 5 12-2 4M664 490l-9 2 4-2-6-8-1 8-6-1M646 489l-4-34 0-71M145 407l5-2-3-11 5-5 2-9 9-6-4-5-2-13M157 356l3-25 10 4 6-22M176 313l89 15M265 328l-18 128M247 456l-39-6-66-38 3-5M277 237l84 10M361 247l34 2-1 23M394 272l-4 69M390 341l-18-2M372 339l-107-11M265 328l12-91M794 604l6-6 5 2-11 4M711 469l3 6 52-4 1 5 3-11 10 1M780 466l7 20 18 25 2 11 15 27 2 26-3 8 3-3-8 13 4-7-15 3-4-11-9-3-5-11-6-1-1-11-3 6-12-17 6-9-3 1-3-3 2 4-2 5-3-6 0-23-3-5-5 1-15-16-12-3-1 5-14 6 2 2 6-4-6 5-7-1-1-6-17-8-25 4M689 380l24-3M713 377l22-3M735 374l-3 8 9 3 7 11 23 18 10 19 5 2M786 435l-5 7-1 24M640 230l5 1 7-3M652 228l34-3M686 225l7 59M693 284l1 8-11 2 1 4-10 15-6-5-4 8-4-2-5 5-8-4 0 3-6-1-2 3M639 320l0-10 8-13-4-9-3-58M394 272l116 3M510 275l6 3-2 8 9 8 0 50M523 344l-133-3M910 150l-6-6-13-42M891 102l4 1-1-4 3 0-2-3 5-10-1-19 7-19 6 4 8-6 10 4 9 30 6 0 1 7 10 6-1 6-14 11 1 3-3 1-1-4-3 1 2 9-6-10-2 3 1 10-15 11-5 16M871 168l13-3M884 165l19-4 6-6M909 155l5 3-4 11 5 0 7 9 7-3-5-5 3 0 4 7 0 3-6 0-9 8 4-5-2-4-5 7M913 186l-2-3M911 183l-1-1M910 182l-5-6-6 2M899 178l-28 6M871 184l0-16M479 71l32 0 0-9 3 0 5 14 13 5 12-2 5 1 4 7 5-3 8 7 10-5 2 3 20 1-21 11-17 20M560 121l-4 1 0 14-8 8 3 6-2 16 23 16 4 11M576 193l-85 2M491 195l0-41-7-7 5-7M489 140l-10-69M849 246l1-2M850 244l1-3M851 241l10-10-11-10 0-7 5-10M855 204l15 5-1 7M869 216l0 1M869 217l-2 4M867 221l4 1 2 15-9 22-1-5-4 0-10-8M863 350l8-7-2-11 2 12-8 6M756 334l103-18M859 316l9 16-11-15 5 9-8-3 3 3-7 0 3 2-3 3-3-1-2-5 0 3 2 5 11-4 2 8 2-8 3 8-5 7-7 1-2-3 2-1-3 1 2 3-9-2 11 4-4 8-4 0 13-3-3 8-3 0 3 1 7-11-7 12-9 1-9 7-5 14-10 2M823 386l-25-18-20 3-6-6-25 2-12 7M713 377l0-6 6-7 16-8 5-8 2 3 9-5 5-6 0-6M377 66l102 5M489 140l-118-6M371 134l6-68M523 344l0 11M523 355l4 26-1 40M526 421l-14-8-20 7-13-6-3 5-1-5-4 3-4-4-4 3-5-7-6 2-13-4-4-6-6 2-5-5 2-44-54-3M372 351l0-12M756 209l12-9M768 200l1 6 72-14 14 12M851 241l-6 4M845 245l-63 12M782 257l-17 3-4-21M761 239l-5-30M369 156l2-22M491 195l-3 0 3 9-3 8 3 6M491 218l-13-8-14 2-7-6-92-5M365 201l4-45M526 421l9 2 0 12M535 435l0 23 11 22-4 11 1 11-4 5 2 3M541 510l-19 8 6-4-6 0 0-5-4 2 2 8-5 5 8-5-45 32-8 19 4 22-4-10 0-18 6-13 13-11-7 0-3 6-5 1 3 0-3 6-6-1 5 4-4 8-4 2 4 0-1 14 6 15-6 2-33-13-7-14-1-12-15-17-7-19-14-16-18-3-7 2-9 17-6-2-20-15-7-23-28-30M296 452l-1-5 68 6 9-102M365 201l-4 46M277 237l-33-5 3-22M247 210l9-56M256 154l2-12 111 14M899 178l3 15M902 193l-17 5-11 10M874 208l-2-2 4-3-5-19M502 262l69-2 5 5M576 265l2 15 12 10 3 8 2-2 6 2-3 15 15 11 1 9 3 6 4 1M621 340l0 7-4 4M617 351l-1 0M616 351l-1 1M615 352l-3 11M612 363l-12 1 5-7-1-5-81 3M510 275l-8-13M733 295l5-2 3-13 5 1 0-8 13-10 2-24M782 257l2 12 10-12 6 1 5-5 6 1 3 6M814 260l-1 5-10-6 0 7-6 11-3-2-4 11-6-3-10 29-21 8-6-7M747 313l-11-7-3-11M576 265l8-13-2-11 9-3 5-7 0-7-9-9M587 215l47-3M634 212l6 18M639 320l0 7-7 3 1 7-10-3-2 6M296 452l-32-4-1 10-16-2M612 363l-3 11-4 3 2 6-4 4M603 387l-5 6 1 7-9 11 1 7-4 0 1 5 3 0-2 10M589 433l-54 2M33 160l67 19M100 179l-17 67 74 110M145 407l-46-5-2-20-9-11-6-2 0-7-11-4-6-9-16-5-3-4 4-12-15-32 4-13-8-9 2-13 6 9-3-13 3-2-3-1-3 6-7-7 2-5-8-18 4-21-5-16 9-11 5-22M850 244l-1 5 12 14 3 7M864 270l-11 3-8-28M826 267l4 0-2 3M828 270l-2-3M305 584l5-5 0-6 12 5 10 12-18 13-6-4-3-15M292 558l2-3 13 7-8 4-7-8M279 554l1-3 11 2-12 1M258 543l7-3 6 9-9 0-4-6M226 533l5-5 6 2-4 6-7-3M576 193l4 18 7 4M502 262l-3-20-8-24M693 284l6-1 5 7 10 3 13-5 6 7M747 313l-18 21-9 5M720 339l-79 6 0 5-24 1M616 351l-1 1M850 285l-1 0M849 285l1 0M864 270l-1 10M863 280l-8 4M855 284l-3 1-2-10-4 4-5-5 1-3 4 0-6-1 2-6-3 2 4-17-7 10-3-1 5 5-2 6 8 15-14-6-4 2 1-6M827 274l1-4M826 267l-12-7M652 228l8-18-1-12-7-14 3-24 10-13 1 11 1-12 7-4-4-4 5-5 22 7 4 7-3 0 4 15-8 11 1 6 4 1 3-8 8-4 5 4 7 19-1 9-2 2 0-3-3 0-8 23M708 222l-22 3M601 92l13-8-7 8-6 0M585 123l22-11 15-12 4 1-7 5-3 11 4-5-2 3 6-3 9 9 9 1 25-10 3-1 0 7 13-3-1 8 7 3 4-2 2 3-19 0 0 5-13-5-12 5-4 8 0-7-6 5-1-3-8 18M632 153l-2-7-3 1 1-7-5-5-33-7-5-5M603 387l39-3M646 489l-17 2-4 4M625 495l-7-10 2-8-37 2 3-13-2-1 8-10 1-3-3-1 5-3-4-3 2-1-4-11M198 39l87 16 92 11M256 154l-4-7-3 4-12-3-10 4-3-10-5-3-2-18-2-3-7 5-3-3 8-24-6-2-12-20 2-5-4-7 5-23M886 111l0-6 5-3M910 150l-1 5M884 165l-3-19 1-18 6-6-2-11M869 217l-2 4M768 200l12-14-5-10 36-8 9-8-5-14 14-18 5-5 24-5M858 118l13 50M874 208l-1 5 23-14 4 3 3-3-20 15-11 5-3-3M708 222l18 5 12-4 18-14M71 70l9 7-1 10 6 4 9-1 9 5 12 1 24-1 32 7M171 102l5 10-19 25 5 6-13 48M149 191l-49-12M33 160l0-20 12-19 19-52 7 1M720 339l36-5M198 201l49 9M176 313l22-112M863 280l-9 24 1-20M850 285l-1 0M827 274l-1 7 4-2 2 4 14 4-1 7-11-6 12 7 2 5-3-1-1 4 5 4-12-2 4-1 5 6 8-2 5 8M95 31l4-3 0 3-3 1 3 8-4-9M91 21l7 1-2 5-5-6M184 36l-13 66M71 70l-8-2 3-8 0 6 4-7-4-2 0-3 5 0-4-3-1 2 1-34 10 8 12 4 3 5 3-3 0 6-11 9 4 1-3-1 12-9-5 13-2-1-1 4-1-4 1 5 7-4 1-7 4-6-4-13 5-2-2-10 84 22M560 121l18-6-1 8 3-3 5 3M632 153l-5 9 1 4 14-17-10 32-1 14 3 17M823 386l-7 6-5 16-19 15 1 4-6 1 3 2-4 5M184 36l14 3M198 201l-49-10M858 118l28-7M625 495l-6 6 5 1 2-4 2 3 3-1-1 5-7 5 14 7-8 7 2-6-11-3-7 6-5-6-8 7-8-3 2-3-6-2-4-6-5 1 1-3-7 2 3 4-5 1-17-5-13 2M913 186l-3-2-1 4 2-5M910 182l-3-1 1 10-6 2";
+
+const FIELDS = ["name","state","div","color","score","rating","w","l","pw","pl","fans","att","enr","x","y","now","nw","nl"];
+const TEAMS = [], BY = {};
+for (const [key] of CONF) {
+  for (const row of RAW[key]) {
+    const team = {conf:key};
+    for (let i = 0; i < FIELDS.length; i++) team[FIELDS[i]] = row[i];
+    TEAMS.push(team);
+    BY[team.name] = team;
+  }
+}
+const CONFNAME = {W:"West",N:"North",S:"South",E:"East"};
+const el = id => document.getElementById(id);
+const safe = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const has = v => v !== undefined && v !== null;
+const num = v => has(v) ? v.toLocaleString("en-US") : "–";
+const one = v => has(v) ? v.toFixed(1).replace("-","−") : "–";
+
+function division(conf, div) {
+  const list = [];
+  for (const t of TEAMS) if (t.conf === conf && t.div === div) list.push(t);
+  return list;
+}
+function byForm(conf, div) {
+  const list = division(conf, div);
+  list.sort((a, b) => b.now - a.now);
+  return list;
+}
+// share of the other teams with a lower value, the same measure the score uses
+function beats(team, field) {
+  if (!has(team[field])) return null;
+  let below = 0, count = 0;
+  for (const t of TEAMS) {
+    if (!has(t[field])) continue;
+    count++;
+    if (t[field] < team[field]) below++;
+  }
+  return 100 * below / (count - 1);
+}
+
+function drawBoard() {
+  let html = '<div class="heads"><div class="cols">';
+  for (const [key, name, area] of CONF) html += `<div class="${key}"><h3>${name}</h3><span>${area}</span></div>`;
+  html += "</div></div>";
+  for (let div = 1; div <= 3; div++) {
+    html += `<h3 class="divname">Division ${div}</h3><div class="cols">`;
+    for (const [key] of CONF) {
+      html += `<div class="${key}">`;
+      for (const t of division(key, div)) {
+        let mark = "";
+        if (MOVED[t.name] === "up") mark = '<span class="mv" title="Moved up by judgment">▲</span>';
+        if (MOVED[t.name] === "down") mark = '<span class="mv" title="Moved down by judgment">▼</span>';
+        html += `<button class="team" data-team="${safe(t.name)}" aria-pressed="false"><span class="sw" style="background:#${t.color}"></span><span>${safe(t.name)}${mark}</span><small>${has(t.score) ? Math.round(t.score) : "New"}</small></button>`;
+      }
+      html += "</div>";
+    }
+    html += "</div>";
+    if (div < 3) html += `<p class="cross">Two bowl games in each conference cross this line every December: 11th and 12th in D${div} against 2nd and 1st in D${div + 1}.</p>`;
+    else html += '<p class="cross end">Nobody is relegated from D3.</p>';
+  }
+  el("board").innerHTML = html;
+
+  let picks = "";
+  for (const [key, name] of CONF) picks += `<button data-conf="${key}" aria-pressed="${key === "W"}">${name}</button>`;
+  el("pick").innerHTML = picks;
+  let names = "";
+  for (const t of TEAMS) names += `<option value="${safe(t.name)}">`;
+  el("names").innerHTML = names;
+}
+
+function showConference(key) {
+  el("board").dataset.show = key;
+  for (const b of el("pick").children) b.setAttribute("aria-pressed", String(b.dataset.conf === key));
+}
+
+function protectedRival(name) {
+  for (const [a, b] of PROTECTED) {
+    if (a === name) return b;
+    if (b === name) return a;
+  }
+  return null;
+}
+
+function openCard(name) {
+  const t = BY[name], card = el("card");
+  if (!t) return;
+  for (const b of document.querySelectorAll(".team")) b.setAttribute("aria-pressed", String(b.dataset.team === name));
+  showConference(t.conf);
+  const parts = [["Results","rating",one(t.rating)],["Fans","fans",has(t.fans) ? num(t.fans * 1000) : "–"],["Attendance","att",num(t.att)],["Enrollment","enr",num(t.enr)]];
+  let bars = "";
+  for (const [label, field, shown] of parts) {
+    const share = beats(t, field);
+    bars += `<div class="bar"><span>${label}</span><i style="--v:${share === null ? 0 : share}%"></i><span>${shown}</span></div>`;
+  }
+  let text = `<button class="x" id="close">Close</button><h3>${safe(t.name)}</h3><p>${CONFNAME[t.conf]}, Division ${t.div}. ${has(t.score) ? `Score ${t.score.toFixed(1)} out of 100.` : "No score: too little top-level history."}</p>${bars}<p>Bars show the share of other teams beaten.</p>`;
+  if (has(t.w)) text += `<p>FBS record since 2017: ${t.w}-${t.l}. Against power-conference teams: ${t.pw}-${t.pl}.</p>`;
+  text += `<p>This season: ${t.nw}-${t.nl}.</p>`;
+  const rival = protectedRival(name);
+  text += rival ? `<p>Protected game every year: ${safe(rival)}.</p>` : "<p>Protected game: still to be assigned.</p>";
+  if (MOVED[name]) text += `<p><strong>Moved ${MOVED[name]} by judgment.</strong> See the judgment calls below.</p>`;
+  card.innerHTML = text;
+  card.style.setProperty("--tc", "#" + t.color);
+  card.hidden = false;
+  el("close").onclick = closeCard;
+}
+function closeCard() {
+  el("card").hidden = true;
+  for (const b of document.querySelectorAll('.team[aria-pressed="true"]')) b.setAttribute("aria-pressed", "false");
+}
+
+function drawYear() {
+  let html = "";
+  for (const [key, name] of CONF) {
+    html += `<div><h3>${name}</h3><ol>`;
+    const order = byForm(key, 1);
+    for (let i = 0; i < order.length; i++) {
+      const t = order[i];
+      const zone = i < 6 ? "po" : i > 9 ? "bowl" : "";
+      const edge = i === 5 || i === 9 ? " edge" : "";
+      html += `<li class="${zone}${edge}"><span>${i + 1}</span><span class="sw" style="background:#${t.color}"></span><span>${safe(t.name)}</span><small>${t.nw}-${t.nl}</small></li>`;
+    }
+    html += "</ol></div>";
+  }
+  el("year").innerHTML = html;
+
+  html = "";
+  for (let div = 1; div <= 2; div++) {
+    html += `<div><h3>Winner plays in D${div} next season</h3><ul>`;
+    for (const [key] of CONF) {
+      const upper = byForm(key, div), lower = byForm(key, div + 1);
+      const games = [[upper[10], "11th", lower[1], "2nd"], [upper[11], "12th", lower[0], "1st"]];
+      for (let g = 0; g < 2; g++) {
+        const [a, ap, b, bp] = games[g];
+        const [bowl, city] = BOWLS[key][(div - 1) * 2 + g];
+        html += `<li><div><b>${safe(a.name)}</b><small>${ap} in D${div}</small></div><div class="mid">${bowl}<br><small>${city}</small></div><div class="up"><b>${safe(b.name)}</b><small>${bp} in D${div + 1}</small></div></li>`;
+      }
+    }
+    html += "</ul></div>";
+  }
+  el("bowls").innerHTML = html;
+}
+
+function drawMap() {
+  let dots = "";
+  for (let div = 3; div >= 1; div--) {
+    for (const t of TEAMS) {
+      if (t.div !== div) continue;
+      const look = div === 3 ? `r="4" fill="#fff" stroke="var(--${t.conf})" stroke-width="2.2"` : `r="${div === 1 ? 7.5 : 5.2}" fill="var(--${t.conf})" stroke="#fff" stroke-width="1.5"`;
+      dots += `<circle data-team="${safe(t.name)}" cx="${t.x}" cy="${t.y}" ${look} style="cursor:pointer"/>`;
+    }
+  }
+  const labels = [["West",150,283,"W"],["North",548,118,"N"],["South",655,548,"S"],["East",905,335,"E"]];
+  let words = "";
+  for (const [text, x, y, key] of labels) words += `<text x="${x}" y="${y}" text-anchor="middle" font-family="var(--slab)" font-weight="700" font-size="25" fill="#13231a">${text}</text><rect x="${x - 24}" y="${y + 7}" width="48" height="5" fill="var(--${key})"/>`;
+  el("mapbox").innerHTML = `<svg viewBox="0 0 975 615" role="img" aria-label="Map of all 144 teams, colored by conference. The same teams are listed in the board above."><path d="${US}" fill="none" stroke="#b4c1b8" stroke-width="1.1" stroke-linejoin="round"/>${words}${dots}</svg><div class="tip" hidden></div>`;
+  const tip = el("mapbox").querySelector(".tip");
+  el("mapbox").onmouseover = e => {
+    const t = BY[e.target.dataset.team];
+    tip.hidden = !t;
+    if (!t) return;
+    tip.textContent = `${t.name}: ${CONFNAME[t.conf]} D${t.div}`;
+    tip.style.left = Math.min(88, Math.max(12, t.x / 9.75)) + "%";
+    tip.style.top = t.y / 6.15 + "%";
+  };
+  el("mapbox").onmouseleave = () => { tip.hidden = true; };
+  el("mapbox").onclick = e => { if (e.target.dataset.team) openCard(e.target.dataset.team); };
+}
+
+function drawRivalries() {
+  for (const [id, list] of [["r1", SAME], ["r2", PROTECTED], ["r3", LOST]]) {
+    let html = "";
+    for (const [a, b] of list) html += `<li>${safe(a)} and ${safe(b)}</li>`;
+    el(id).innerHTML = html;
+  }
+}
+
+const COLS = [["Team","name"],["Conference","conf"],["Division","div"],["Score","score"],["Rating","rating"],["Record","w"],["Against power","pw"],["Fans","fans"],["Attendance","att"],["Enrollment","enr"],["This season","now"]];
+let sortField = "score", sortDown = true;
+function drawNumbers() {
+  const list = TEAMS.slice();
+  list.sort((a, b) => {
+    const x = a[sortField], y = b[sortField];
+    if (!has(x) || !has(y)) return has(x) ? -1 : has(y) ? 1 : 0;
+    const order = typeof x === "string" ? x.localeCompare(y) : x - y;
+    return sortDown ? -order : order;
+  });
+  let html = "<thead><tr>";
+  for (const [label, field] of COLS) {
+    const dir = field === sortField ? (sortDown ? "descending" : "ascending") : "none";
+    html += `<th scope="col" aria-sort="${dir}"${field === "name" || field === "conf" ? "" : ' class="r"'}><button data-sort="${field}">${label}</button></th>`;
+  }
+  html += "</tr></thead><tbody>";
+  for (const t of list) {
+    html += `<tr><td>${safe(t.name)}</td><td>${CONFNAME[t.conf]}</td><td class="r">${t.div}</td><td class="r">${one(t.score)}</td><td class="r">${one(t.rating)}</td><td class="r">${has(t.w) ? t.w + "-" + t.l : "–"}</td><td class="r">${has(t.pw) ? t.pw + "-" + t.pl : "–"}</td><td class="r">${has(t.fans) ? num(t.fans * 1000) : "–"}</td><td class="r">${num(t.att)}</td><td class="r">${num(t.enr)}</td><td class="r">${t.nw}-${t.nl} (${one(t.now)})</td></tr>`;
+  }
+  el("nums").innerHTML = html + "</tbody>";
+}
+
+drawBoard();
+drawYear();
+drawMap();
+drawRivalries();
+drawNumbers();
+
+el("board").onclick = e => {
+  const b = e.target.closest(".team");
+  if (!b) return;
+  if (b.getAttribute("aria-pressed") === "true") closeCard();
+  else openCard(b.dataset.team);
+};
+el("pick").onclick = e => { if (e.target.dataset.conf) showConference(e.target.dataset.conf); };
+el("find").oninput = e => {
+  const typed = e.target.value.trim().toLowerCase();
+  for (const t of TEAMS) {
+    if (t.name.toLowerCase() !== typed) continue;
+    openCard(t.name);
+    for (const b of document.querySelectorAll(".team")) if (b.dataset.team === t.name) b.scrollIntoView({block:"center"});
+  }
+};
+el("nums").onclick = e => {
+  const field = e.target.dataset.sort;
+  if (!field) return;
+  if (field === sortField) sortDown = !sortDown;
+  else { sortField = field; sortDown = field !== "name" && field !== "conf" && field !== "div"; }
+  drawNumbers();
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeCard(); });
+</script>
+</body>
+</html>
