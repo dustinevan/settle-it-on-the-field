@@ -133,6 +133,10 @@ footer a{color:inherit}
 .hosts .home{background:var(--mint)}
 .hosts .road{background:#fff;box-shadow:inset 0 0 0 1px var(--rule)}
 .hosts .moved{box-shadow:inset 0 0 0 3px var(--ink);font-weight:700}
+.steps{max-width:72ch;margin:14px 0 0;padding-left:26px}
+.steps li{margin-top:8px}
+#round1{max-width:760px}
+#round1 .moved td{background:var(--mint);font-weight:700}
 .trads{display:grid;grid-auto-flow:column;grid-template-rows:repeat(8,auto);grid-template-columns:1fr 1fr;gap:0 44px;max-width:900px;margin-top:14px}
 .trads .bar{grid-template-columns:118px 1fr 40px;font-size:16px}
 
@@ -242,7 +246,17 @@ footer a{color:inherit}
     <div class="scroll"><table class="hosts" id="hosts"></table></div>
     <p class="intro" id="swap"></p>
     <p class="intro">For fans, a home game is the one you can get to without flights, hotels and days off work. It also gives you a reason to root for your rivals in the playoff, because their wins can bring a game to your town.</p>
-    <p class="intro">These records come from the last three real playoffs, with each team counted in its conference here. This season’s playoff is not finished, and a committee picked those teams. Under this plan everyone starts even: each fourth-place team hosts until three playoffs have been played.</p>
+    <p class="intro">These records come from the last three real playoffs, with each team counted in its conference here. This season’s playoff is not finished, and a committee picked those teams. Under this plan everyone starts even. Until three playoffs have been played, each fourth-place team hosts, the North draws the South, and the East draws the West.</p>
+
+    <h3 class="gap">How the home and road games are set</h3>
+    <ol class="steps">
+      <li>When the playoff ends, count every game between teams from different conferences. The winner’s conference gets a win and the loser’s gets a loss. Games inside one conference do not count.</li>
+      <li>Add up the last three playoffs and take each conference’s winning percentage.</li>
+      <li>Rank the conferences 1 to 4. That ranking sets next December’s first round: 1 plays 4, and 2 plays 3.</li>
+      <li>If two conferences tie, use their record against each other, then the latest playoff alone. If they are still tied, they keep last year’s order.</li>
+    </ol>
+    <p class="intro">With that ranking and this year’s form, the whole first round fills itself in.</p>
+    <div class="scroll"><table class="nums" id="round1"></table></div>
   </div></section>
 
   <section><div class="wrap">
@@ -297,6 +311,7 @@ footer a{color:inherit}
       <thead><tr><th scope="col">Group</th><th scope="col">Gets</th><th scope="col">Gives up</th></tr></thead>
       <tbody>
         <tr><th scope="row">Fans</th><td data-h="Gets">A division where everyone plays everyone, so the standings settle arguments. Meaningful games in November for the top and the bottom.</td><td data-h="Gives up">Some annual games, and the certainty that one bad year has no cost.</td></tr>
+        <tr><th scope="row">Players</th><td data-h="Gets">A great player at a smaller school can take the team up instead of leaving it. Win promotion to D1 in December, and that same team can play for the national championship next season. Washington State, a D2 team here, lost its star quarterback two years in a row: Cam Ward to Miami, then John Mateer to Oklahoma. Anyone can still transfer for a bigger school or more money. It just stops being the only road to a title.</td><td data-h="Gives up">Some time, because a player in D3 needs two promotions first. Players on a relegated team also lose their title chance for a season unless they transfer. The transfer window opens in January, so everyone knows their division before deciding.</td></tr>
         <tr><th scope="row">TV</th><td data-h="Gets">264 games a year between D1 teams, before rivalry games. The same 48 teams met 178 times this season. There are also 16 bowls with a place at stake.</td><td data-h="Gives up">Any guarantee that a big name stays in D1. On this year’s form Michigan finishes 10th in the North, one spot above the line.</td></tr>
         <tr><th scope="row">State governments</th><td data-h="Gets">29 states start with a D1 team and nine more with a D2 team. A state school’s place depends on its results, and no conference can vote it out.</td><td data-h="Gives up">Seven states start with only D3 teams: Connecticut, Delaware, Hawaii, Montana, New Mexico, South Dakota and Wyoming. New York, New Jersey, Maryland, Massachusetts, Colorado and Kansas start without a D1 team.</td></tr>
         <tr><th scope="row">Power programs</th><td data-h="Gets">All 48 D1 places on day one, and six playoff places per conference decided by the standings and not by a committee.</td><td data-h="Gives up">20 of the 68 start in D2. None starts in D3. After that, nobody’s place is permanent.</td></tr>
@@ -733,6 +748,17 @@ function drawHosts() {
   el("hosts").innerHTML = html + "</tbody>";
   const fifth = byForm(strongest, 1)[4].name, fourth = byForm(weakest, 1)[3].name;
   el("swap").innerHTML = `On this year’s form, ${safe(fourth)} would normally host ${safe(fifth)}. The ${CONFNAME[strongest]} has the best record and the ${CONFNAME[weakest]} has the worst, so ${safe(fourth)} travels to ${safe(fifth)} instead.`;
+
+  // each game: host's conference rank and finishing place, then visitor's conference rank and finishing place
+  const games = [[1,3,4,6],[1,4,4,5],[1,5,4,4],[4,3,1,6],[2,3,3,6],[2,4,3,5],[3,3,2,6],[3,4,2,5]];
+  const places = ["", "1st", "2nd", "3rd", "4th", "5th", "6th"];
+  html = '<thead><tr><th scope="col">Home</th><th scope="col">Road</th><th scope="col">Why</th></tr></thead><tbody>';
+  for (const [hostRank, hostPlace, roadRank, roadPlace] of games) {
+    const host = order[hostRank - 1], road = order[roadRank - 1];
+    const traded = hostPlace > roadPlace;
+    html += `<tr${traded ? ' class="moved"' : ""}><td>${safe(byForm(host, 1)[hostPlace - 1].name)}</td><td>${safe(byForm(road, 1)[roadPlace - 1].name)}</td><td>${places[hostPlace]} in the ${CONFNAME[host]} hosts ${places[roadPlace]} in the ${CONFNAME[road]}${traded ? " (the earned game)" : ""}</td></tr>`;
+  }
+  el("round1").innerHTML = html + "</tbody>";
 }
 
 function drawTradition() {
