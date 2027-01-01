@@ -124,6 +124,15 @@ footer a{color:inherit}
 .card p{font-size:15px;margin-top:8px}
 .bar{display:grid;grid-template-columns:86px 1fr auto;gap:10px;align-items:center;font-size:14px;margin-top:8px}
 .bar i{height:9px;background:#e6ece7;display:block} .bar i::before{content:"";display:block;height:100%;width:var(--v);background:var(--turf);border-radius:0 4px 4px 0}
+.hosts{min-width:860px;border-collapse:separate;border-spacing:3px}
+.hosts th,.hosts td{border:0;padding:8px 10px;line-height:1.3}
+.hosts thead th{border:0;padding-bottom:2px}
+.hosts th[scope=row]{font:700 19px var(--slab);white-space:nowrap}
+.hosts td small{display:block;font-size:14px}
+.hosts .bye{background:var(--turf);color:#fff}
+.hosts .home{background:var(--mint)}
+.hosts .road{background:#fff;box-shadow:inset 0 0 0 1px var(--rule)}
+.hosts .moved{box-shadow:inset 0 0 0 3px var(--ink);font-weight:700}
 .trads{display:grid;grid-auto-flow:column;grid-template-rows:repeat(8,auto);grid-template-columns:1fr 1fr;gap:0 44px;max-width:900px;margin-top:14px}
 .trads .bar{grid-template-columns:118px 1fr 40px;font-size:16px}
 
@@ -185,6 +194,8 @@ footer a{color:inherit}
       </div></div>
     </div>
 
+    <p class="sub">One first-round home game can change hands: the strongest conference’s fifth-place team hosts the weakest conference’s fourth-place team.</p>
+
     <h2 id="start">Where everyone starts</h2>
     <p class="sub">Teams are listed by how strong their case is, using ten years of results, tradition, fan base, attendance and enrollment. Pick a team to see its numbers.</p>
     <div class="tools">
@@ -207,7 +218,7 @@ footer a{color:inherit}
       <thead><tr><th scope="col">Question</th><th scope="col">Today</th><th scope="col">Here</th></tr></thead>
       <tbody>
         <tr><th scope="row">Who makes the playoff?</th><td data-h="Today">Four conference champions, then 20 teams by committee ranking.</td><td data-h="Here">The top six in each D1.</td></tr>
-        <tr><th scope="row">Who gets a bye or a home game?</th><td data-h="Today">The committee’s seeding.</td><td data-h="Here">First and second get byes. Third hosts a sixth-place team and fourth hosts a fifth-place team, each from another conference.</td></tr>
+        <tr><th scope="row">Who gets a bye or a home game?</th><td data-h="Today">The committee’s seeding.</td><td data-h="Here">First and second get byes. Third hosts a sixth-place team and fourth hosts a fifth-place team, each from another conference. The strongest conference earns one extra home game from the weakest.</td></tr>
         <tr><th scope="row">Who plays at the top level?</th><td data-h="Today">Whoever a big conference invites.</td><td data-h="Here">Whoever wins the promotion bowls.</td></tr>
         <tr><th scope="row">Which of two teams is better?</th><td data-h="Today">Often a guess, because they never played.</td><td data-h="Here">Everyone in a division plays everyone, so any two tied teams have already settled it.</td></tr>
         <tr><th scope="row">Who plays in which bowl?</th><td data-h="Today">Bowls and conferences choose.</td><td data-h="Here">Your finishing place puts you there.</td></tr>
@@ -223,6 +234,15 @@ footer a{color:inherit}
     <h3 class="gap">Sixteen bowls, each with a place at stake</h3>
     <p class="intro">This season has 36 bowls outside the playoff, and none of them changes anything for next year. Here are the 16 that would replace them. The bowl assignments are only suggestions.</p>
     <div class="bowls" id="bowls"></div>
+  </div></section>
+
+  <section><div class="wrap">
+    <h2>The strongest conference earns a home game</h2>
+    <p class="intro">The four conferences are ranked by their record against each other in the last three playoffs. The strongest conference’s fifth-place team always draws the weakest conference’s fourth-place team, and it hosts that game instead of traveling. Nothing else moves: every conference still sends six teams and gets two byes.</p>
+    <div class="scroll"><table class="hosts" id="hosts"></table></div>
+    <p class="intro" id="swap"></p>
+    <p class="intro">For fans, a home game is the one you can get to without flights, hotels and days off work. It also gives you a reason to root for your rivals in the playoff, because their wins can bring a game to your town.</p>
+    <p class="intro">These records come from the last three real playoffs, with each team counted in its conference here. This season’s playoff is not finished, and a committee picked those teams. Under this plan everyone starts even: each fourth-place team hosts until three playoffs have been played.</p>
   </div></section>
 
   <section><div class="wrap">
@@ -482,6 +502,8 @@ W:[["Alamo Bowl","San Antonio"],["Las Vegas Bowl","Las Vegas"],["Famous Idaho Po
 N:[["Liberty Bowl","Memphis"],["Music City Bowl","Nashville"],["Independence Bowl","Shreveport"],["Arizona Bowl","Tucson"]],
 S:[["Gator Bowl","Jacksonville"],["Citrus Bowl","Orlando"],["Birmingham Bowl","Birmingham"],["New Orleans Bowl","New Orleans"]],
 E:[["Duke’s Mayo Bowl","Charlotte"],["Pinstripe Bowl","New York"],["Fenway Bowl","Boston"],["Military Bowl","Annapolis"]]};
+// wins and losses against the other three conferences in the 2024, 2025 and 2026 playoffs, through December 31, 2026
+const PLAYOFF_RECORD = {W:[4,6],N:[9,2],S:[1,7],E:[6,5]};
 const US = "M642 384l47-4M689 380l13 47 8 13-4 10 5 19M711 469l-50 5 5 12-2 4M664 490l-9 2 4-2-6-8-1 8-6-1M646 489l-4-34 0-71M145 407l5-2-3-11 5-5 2-9 9-6-4-5-2-13M157 356l3-25 10 4 6-22M176 313l89 15M265 328l-18 128M247 456l-39-6-66-38 3-5M277 237l84 10M361 247l34 2-1 23M394 272l-4 69M390 341l-18-2M372 339l-107-11M265 328l12-91M794 604l6-6 5 2-11 4M711 469l3 6 52-4 1 5 3-11 10 1M780 466l7 20 18 25 2 11 15 27 2 26-3 8 3-3-8 13 4-7-15 3-4-11-9-3-5-11-6-1-1-11-3 6-12-17 6-9-3 1-3-3 2 4-2 5-3-6 0-23-3-5-5 1-15-16-12-3-1 5-14 6 2 2 6-4-6 5-7-1-1-6-17-8-25 4M689 380l24-3M713 377l22-3M735 374l-3 8 9 3 7 11 23 18 10 19 5 2M786 435l-5 7-1 24M640 230l5 1 7-3M652 228l34-3M686 225l7 59M693 284l1 8-11 2 1 4-10 15-6-5-4 8-4-2-5 5-8-4 0 3-6-1-2 3M639 320l0-10 8-13-4-9-3-58M394 272l116 3M510 275l6 3-2 8 9 8 0 50M523 344l-133-3M910 150l-6-6-13-42M891 102l4 1-1-4 3 0-2-3 5-10-1-19 7-19 6 4 8-6 10 4 9 30 6 0 1 7 10 6-1 6-14 11 1 3-3 1-1-4-3 1 2 9-6-10-2 3 1 10-15 11-5 16M871 168l13-3M884 165l19-4 6-6M909 155l5 3-4 11 5 0 7 9 7-3-5-5 3 0 4 7 0 3-6 0-9 8 4-5-2-4-5 7M913 186l-2-3M911 183l-1-1M910 182l-5-6-6 2M899 178l-28 6M871 184l0-16M479 71l32 0 0-9 3 0 5 14 13 5 12-2 5 1 4 7 5-3 8 7 10-5 2 3 20 1-21 11-17 20M560 121l-4 1 0 14-8 8 3 6-2 16 23 16 4 11M576 193l-85 2M491 195l0-41-7-7 5-7M489 140l-10-69M849 246l1-2M850 244l1-3M851 241l10-10-11-10 0-7 5-10M855 204l15 5-1 7M869 216l0 1M869 217l-2 4M867 221l4 1 2 15-9 22-1-5-4 0-10-8M863 350l8-7-2-11 2 12-8 6M756 334l103-18M859 316l9 16-11-15 5 9-8-3 3 3-7 0 3 2-3 3-3-1-2-5 0 3 2 5 11-4 2 8 2-8 3 8-5 7-7 1-2-3 2-1-3 1 2 3-9-2 11 4-4 8-4 0 13-3-3 8-3 0 3 1 7-11-7 12-9 1-9 7-5 14-10 2M823 386l-25-18-20 3-6-6-25 2-12 7M713 377l0-6 6-7 16-8 5-8 2 3 9-5 5-6 0-6M377 66l102 5M489 140l-118-6M371 134l6-68M523 344l0 11M523 355l4 26-1 40M526 421l-14-8-20 7-13-6-3 5-1-5-4 3-4-4-4 3-5-7-6 2-13-4-4-6-6 2-5-5 2-44-54-3M372 351l0-12M756 209l12-9M768 200l1 6 72-14 14 12M851 241l-6 4M845 245l-63 12M782 257l-17 3-4-21M761 239l-5-30M369 156l2-22M491 195l-3 0 3 9-3 8 3 6M491 218l-13-8-14 2-7-6-92-5M365 201l4-45M526 421l9 2 0 12M535 435l0 23 11 22-4 11 1 11-4 5 2 3M541 510l-19 8 6-4-6 0 0-5-4 2 2 8-5 5 8-5-45 32-8 19 4 22-4-10 0-18 6-13 13-11-7 0-3 6-5 1 3 0-3 6-6-1 5 4-4 8-4 2 4 0-1 14 6 15-6 2-33-13-7-14-1-12-15-17-7-19-14-16-18-3-7 2-9 17-6-2-20-15-7-23-28-30M296 452l-1-5 68 6 9-102M365 201l-4 46M277 237l-33-5 3-22M247 210l9-56M256 154l2-12 111 14M899 178l3 15M902 193l-17 5-11 10M874 208l-2-2 4-3-5-19M502 262l69-2 5 5M576 265l2 15 12 10 3 8 2-2 6 2-3 15 15 11 1 9 3 6 4 1M621 340l0 7-4 4M617 351l-1 0M616 351l-1 1M615 352l-3 11M612 363l-12 1 5-7-1-5-81 3M510 275l-8-13M733 295l5-2 3-13 5 1 0-8 13-10 2-24M782 257l2 12 10-12 6 1 5-5 6 1 3 6M814 260l-1 5-10-6 0 7-6 11-3-2-4 11-6-3-10 29-21 8-6-7M747 313l-11-7-3-11M576 265l8-13-2-11 9-3 5-7 0-7-9-9M587 215l47-3M634 212l6 18M639 320l0 7-7 3 1 7-10-3-2 6M296 452l-32-4-1 10-16-2M612 363l-3 11-4 3 2 6-4 4M603 387l-5 6 1 7-9 11 1 7-4 0 1 5 3 0-2 10M589 433l-54 2M33 160l67 19M100 179l-17 67 74 110M145 407l-46-5-2-20-9-11-6-2 0-7-11-4-6-9-16-5-3-4 4-12-15-32 4-13-8-9 2-13 6 9-3-13 3-2-3-1-3 6-7-7 2-5-8-18 4-21-5-16 9-11 5-22M850 244l-1 5 12 14 3 7M864 270l-11 3-8-28M826 267l4 0-2 3M828 270l-2-3M305 584l5-5 0-6 12 5 10 12-18 13-6-4-3-15M292 558l2-3 13 7-8 4-7-8M279 554l1-3 11 2-12 1M258 543l7-3 6 9-9 0-4-6M226 533l5-5 6 2-4 6-7-3M576 193l4 18 7 4M502 262l-3-20-8-24M693 284l6-1 5 7 10 3 13-5 6 7M747 313l-18 21-9 5M720 339l-79 6 0 5-24 1M616 351l-1 1M850 285l-1 0M849 285l1 0M864 270l-1 10M863 280l-8 4M855 284l-3 1-2-10-4 4-5-5 1-3 4 0-6-1 2-6-3 2 4-17-7 10-3-1 5 5-2 6 8 15-14-6-4 2 1-6M827 274l1-4M826 267l-12-7M652 228l8-18-1-12-7-14 3-24 10-13 1 11 1-12 7-4-4-4 5-5 22 7 4 7-3 0 4 15-8 11 1 6 4 1 3-8 8-4 5 4 7 19-1 9-2 2 0-3-3 0-8 23M708 222l-22 3M601 92l13-8-7 8-6 0M585 123l22-11 15-12 4 1-7 5-3 11 4-5-2 3 6-3 9 9 9 1 25-10 3-1 0 7 13-3-1 8 7 3 4-2 2 3-19 0 0 5-13-5-12 5-4 8 0-7-6 5-1-3-8 18M632 153l-2-7-3 1 1-7-5-5-33-7-5-5M603 387l39-3M646 489l-17 2-4 4M625 495l-7-10 2-8-37 2 3-13-2-1 8-10 1-3-3-1 5-3-4-3 2-1-4-11M198 39l87 16 92 11M256 154l-4-7-3 4-12-3-10 4-3-10-5-3-2-18-2-3-7 5-3-3 8-24-6-2-12-20 2-5-4-7 5-23M886 111l0-6 5-3M910 150l-1 5M884 165l-3-19 1-18 6-6-2-11M869 217l-2 4M768 200l12-14-5-10 36-8 9-8-5-14 14-18 5-5 24-5M858 118l13 50M874 208l-1 5 23-14 4 3 3-3-20 15-11 5-3-3M708 222l18 5 12-4 18-14M71 70l9 7-1 10 6 4 9-1 9 5 12 1 24-1 32 7M171 102l5 10-19 25 5 6-13 48M149 191l-49-12M33 160l0-20 12-19 19-52 7 1M720 339l36-5M198 201l49 9M176 313l22-112M863 280l-9 24 1-20M850 285l-1 0M827 274l-1 7 4-2 2 4 14 4-1 7-11-6 12 7 2 5-3-1-1 4 5 4-12-2 4-1 5 6 8-2 5 8M95 31l4-3 0 3-3 1 3 8-4-9M91 21l7 1-2 5-5-6M184 36l-13 66M71 70l-8-2 3-8 0 6 4-7-4-2 0-3 5 0-4-3-1 2 1-34 10 8 12 4 3 5 3-3 0 6-11 9 4 1-3-1 12-9-5 13-2-1-1 4-1-4 1 5 7-4 1-7 4-6-4-13 5-2-2-10 84 22M560 121l18-6-1 8 3-3 5 3M632 153l-5 9 1 4 14-17-10 32-1 14 3 17M823 386l-7 6-5 16-19 15 1 4-6 1 3 2-4 5M184 36l14 3M198 201l-49-10M858 118l28-7M625 495l-6 6 5 1 2-4 2 3 3-1-1 5-7 5 14 7-8 7 2-6-11-3-7 6-5-6-8 7-8-3 2-3-6-2-4-6-5 1 1-3-7 2 3 4-5 1-17-5-13 2M913 186l-3-2-1 4 2-5M910 182l-3-1 1 10-6 2";
 
 const FIELDS = ["name","state","div","color","score","rating","w","l","pw","pl","fans","att","enr","x","y","now","nw","nl"];
@@ -688,6 +710,31 @@ function drawNumbers() {
   el("nums").innerHTML = html + "</tbody>";
 }
 
+function drawHosts() {
+  const share = key => PLAYOFF_RECORD[key][0] / (PLAYOFF_RECORD[key][0] + PLAYOFF_RECORD[key][1]);
+  const order = ["W", "N", "S", "E"];
+  order.sort((a, b) => share(b) - share(a));
+  const strongest = order[0], weakest = order[3];
+  let html = '<thead><tr><th scope="col">Conference</th><th scope="col">Record</th>';
+  for (const place of ["1st", "2nd", "3rd", "4th", "5th", "6th"]) html += `<th scope="col">${place}</th>`;
+  html += "</tr></thead><tbody>";
+  for (const key of order) {
+    html += `<tr><th scope="row">${CONFNAME[key]}</th><td>${PLAYOFF_RECORD[key][0]}-${PLAYOFF_RECORD[key][1]}</td>`;
+    const teams = byForm(key, 1);
+    for (let i = 0; i < 6; i++) {
+      let look = i < 2 ? "bye" : i < 4 ? "home" : "road";
+      let label = i < 2 ? "Bye" : i < 4 ? "Home" : "Road";
+      if (key === strongest && i === 4) { look = "home moved"; label = "Home game earned"; }
+      if (key === weakest && i === 3) { look = "road moved"; label = "Home game lost"; }
+      html += `<td class="${look}">${safe(teams[i].name)}<small>${label}</small></td>`;
+    }
+    html += "</tr>";
+  }
+  el("hosts").innerHTML = html + "</tbody>";
+  const fifth = byForm(strongest, 1)[4].name, fourth = byForm(weakest, 1)[3].name;
+  el("swap").innerHTML = `On this year’s form, ${safe(fourth)} would normally host ${safe(fifth)}. The ${CONFNAME[strongest]} has the best record and the ${CONFNAME[weakest]} has the worst, so ${safe(fourth)} travels to ${safe(fifth)} instead.`;
+}
+
 function drawTradition() {
   const list = TEAMS.slice();
   list.sort((a, b) => b.trad - a.trad);
@@ -701,6 +748,7 @@ function drawTradition() {
 
 drawBoard();
 drawTradition();
+drawHosts();
 drawYear();
 drawMap();
 drawRivalries();
